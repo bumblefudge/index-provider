@@ -69,6 +69,8 @@ go install github.com/ipni/index-provider/cmd/provider@latest
 To run a provider service first initialize it by executing:
 
 ```shell
+# assuming $GO_PATH/bin is already in $PATH; 
+# otherwise, first export PATH=$PATH:/path/to/go/bin
 provider init
 ```
 
@@ -113,7 +115,7 @@ Delegated Routing server is off by default. To enable it, add the following conf
 
 #### Configuring Kubo to advertise content onto IPNI (Experimental)
 
-**Disclaimer: PUT /routing/v1 is currently not officially supported in Kubo. Please use it at your own risk. See [IPIP-378](https://github.com/ipfs/specs/pull/378) for the latest updates.**
+**Disclaimer: PUT /routing/v1 is not officially supported in Kubo. Please use it at your own risk. See [IPIP-378](https://github.com/ipfs/specs/pull/378) and [IPIP-526](https://github.com/ipfs/specs/pull/526) for context on the kubo APIs that power IPNI in its current form.**
 
 Kubo supports HTTP delegated routing as of [v0.18.0](https://github.com/ipfs/kubo/releases/tag/v0.18.0). The following section contains configuration examples and a few tips to enable Kubo to advertise its CIDs to IPNI systems like `cid.contact` using `index-provider`. Delegated Routing is still in the Experimental stage and configuration might change from version to version. 
 This section serves as an inspiration for configuring your node to use IPNI, but for comprehensive information, refer to the [Kubo documentation](https://docs.ipfs.tech/install/command-line/). Here are some important points to consider:
@@ -126,7 +128,7 @@ This section serves as an inspiration for configuring your node to use IPNI, but
 * `index-provider` must be publicly reachable. IPNI will try to establish connection into it to fetch Advertisement chains. If that can't be done CIDs will not appear in IPNI. 
 Ensure that your firewall is configured to allow incoming connections on the `ProviderServer` port specified in the `index-provider` configuration. Ensure that the index-provider is configured to advertise routable addresses in its announcements (where indexers get advertisements) and in its advertisements (where retrieval clients get content).
 
-To configure `index-provider` to expose the delegated routing server, use the following configuration:
+To configure `index-provider` by editing `~/.index-provider/config` to expose the delegated routing server, use the following configuration:
 
 ```
 "DelegatedRouting": {
@@ -136,7 +138,7 @@ To configure `index-provider` to expose the delegated routing server, use the fo
 }
 ```
 
-Configure Kubo to publish into both DHT and IPNI:
+Configure Kubo by editing `~/.ipfs/config` to publish into both DHT and IPNI:
 ```
 "Routing": {
     "Methods": {
@@ -195,20 +197,15 @@ Configure Kubo to publish into both DHT and IPNI:
   },
 ```
 
-With the above configuration, Kubo will advertise its CIDs to both DHT and IPNI and will use both DHT and IPNI for `find-providers` lookups. Additionally, enable the following flag in the Kubo config to enable batch re-provides (especially for larger nodes):
- ```json
-"Experimental": { 
-  "AcceleratedDHTClient": true,
-},
-```
+With the above configuration, Kubo will advertise its CIDs to both DHT and IPNI and will use both DHT and IPNI for `find-providers` lookups. Additionally, large providers may also improve DHT providing performance by setting `Routers.WanDHT.AcceleratedDHTClient` to `true` instead of `false`; see [kubo's configuration guide](https://github.com/ipfs/kubo/blob/master/docs/config.md#providedhtmaxworkers) and [this blog post](https://ipshipyard.com/blog/2025-dht-provide-sweep/) for more information about tradeoffs and corner-cases of accelerated DHT client behavior.
 
 After adding a new file to your Kubo node, you should see `index-provider` logs starting to appear immediately. If that doesn't happen, it's likely that Kubo has been configured incorrectly.
 
 `index-provider` publishes announcements about new advertisements on a libp2p pub/sub topic. This topic is listened by IPNI systems like `cid.contact`. Once a new announcement is seen, 
 IPNI would reach out to `index-provider` to download advertisement chains and index the content. It's important to keep in mind:
 * There might be a delay before IPNI picks up an announcement from the libp2p pub/sub depending on the network, number of hops and etc;
-* There might be a delay before IPNI reaches out to `index-provider` depending on the overall business of the system;
-* If no comminication has been received from IPNI within a reasonable amount of time then most likely `index-provider` is not reachable from the Internet. You can verify whether
+* There might be a delay before IPNI reaches out to `index-provider` depending on the current traffic and performance of the system;
+* If no communication has been received from IPNI within a reasonable amount of time then most likely `index-provider` is not reachable from the Internet. You can verify whether
 it's reachable by using `index-provider` CLI. For example `provider ls ad --provider-addr-info=/ip4/76.21.23.45/tcp/24001/p2p/12D3KooWPNbEgjdBNeaCGpsgCrPRETe4uBZf1ShFXSdN18ys` (replace with the correct 
 multiaddress and peer id of your `index-provider`). Remember to run this command not from the same computer where `index-provider` is. 
 
@@ -248,7 +245,7 @@ context ID of an advertisement. To do this, the engine requires a `MultihashList
 registered. The `MultihashLister` is then used to look up the list of multihashes associated to a 
 content advertisement. 
 
-`NotifyPut` and `NotifyRemove` are convinience wrappers on top of `Publish` that aim to help to construct advertisements. 
+`NotifyPut` and `NotifyRemove` are convenience wrappers on top of `Publish` that aim to help to construct advertisements. 
 They take care of such things as generating entry chunks, linking to the last published advertisement, signing and others. 
 `NotifyPut` can be also used to update metadata for a previously published advertisement 
 (for example in the case when a protocol has changed). That can be done by invoking `NotifyPut` with the same context ID 
@@ -259,9 +256,9 @@ advertise content, see:
 
 * [`engine/example_test.go`](engine/example_test.go)
 
-#### Configuration for Sublishing Advertisements
+#### Configuration for Publishing Advertisements
 
-See the [Publisher Configuratgion document](doc/publisher-config.md)
+See the [Publisher Configuration document](doc/publisher-config.md)
 
 #### Publishing advertisements with extended providers
 

@@ -1,5 +1,7 @@
 # Publisher Configuration
 
+Remember that all configuration of the index-provider sidecar lives in a JSON object started at `~/.index-provider/config`. This JSON object can be edited directly but requires a daemon restart to register changes, by analogy to kubo's `~/.ipfs/config`.
+
 ## Modes of Operation
 
 The content advertisement publisher is able to make content advertisements retrievable using five modes of operation:
